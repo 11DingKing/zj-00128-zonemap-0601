@@ -1,312 +1,274 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>丽水经开区半导体产业链地图</title>
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    />
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"
-    />
-    <link rel="stylesheet" href="css/style.css" />
-  </head>
-  <body>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
     <div class="app-container">
-      <header class="top-header">
-        <div class="header-title">
-          <h1>丽水经开区半导体产业链分布图</h1>
-          <span class="subtitle">四十四个项目 · 七百亿投资 · 全链布局</span>
-        </div>
-        <div class="stats-bar">
-          <div class="stat-item">
-            <div class="stat-value" id="total-enterprises">0</div>
-            <div class="stat-label">企业总数</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="operational-count">0</div>
-            <div class="stat-label">已投产</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="total-investment">0</div>
-            <div class="stat-label">总投资额(亿元)</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="total-output">0</div>
-            <div class="stat-label">达产产值(亿元)</div>
-          </div>
-        </div>
-      </header>
-
-      <div class="view-toggle-bar">
-        <div class="view-toggle-group">
-          <button class="view-toggle-btn active" data-view="current">
-            现状视图
-          </button>
-          <button class="view-toggle-btn" data-view="timeline">时间演进</button>
-          <button class="view-toggle-btn" data-view="network">协作网络</button>
-          <button class="view-toggle-btn" data-view="combined">综合视图</button>
-        </div>
-        <div class="toggle-bar-right">
-          <label class="network-toggle">
-            <input type="checkbox" id="show-relations" checked />
-            <span>显示产业链连线</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="timeline-bar" id="timeline-bar" style="display: none">
-        <div class="timeline-controls">
-          <button class="timeline-btn" id="play-timeline" title="播放">
-            ▶
-          </button>
-          <button
-            class="timeline-btn"
-            id="pause-timeline"
-            title="暂停"
-            style="display: none"
-          >
-            ⏸
-          </button>
-          <button class="timeline-btn" id="reset-timeline" title="重置">
-            ⏮
-          </button>
-          <div class="timeline-speed">
-            <span>速度</span>
-            <select id="timeline-speed">
-              <option value="2000">0.5x</option>
-              <option value="1000" selected>1x</option>
-              <option value="500">2x</option>
-              <option value="250">4x</option>
-            </select>
-          </div>
-        </div>
-        <div class="timeline-slider-container">
-          <div class="timeline-year-display">
-            <span id="timeline-current-year">2026</span>
-            <span class="timeline-year-suffix">年</span>
-            <span class="timeline-year-sub" id="timeline-year-sub"
-              >截至当前</span
-            >
-          </div>
-          <input
-            type="range"
-            id="timeline-slider"
-            min="2018"
-            max="2026"
-            value="2026"
-            step="1"
-          />
-          <div class="timeline-ticks" id="timeline-ticks"></div>
-        </div>
-        <div class="timeline-stats">
-          <div class="timeline-stat">
-            <span class="timeline-stat-label">累计企业</span>
-            <span class="timeline-stat-value" id="timeline-enterprise-count"
-              >0</span
-            >
-          </div>
-          <div class="timeline-stat">
-            <span class="timeline-stat-label">累计投资</span>
-            <span class="timeline-stat-value" id="timeline-investment-count"
-              >0</span
-            >
-            <span class="timeline-stat-unit">亿</span>
-          </div>
-          <div class="timeline-stat">
-            <span class="timeline-stat-label">新增企业</span>
-            <span class="timeline-stat-value" id="timeline-new-count">0</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="industry-chain-bar">
-        <div class="chain-item" data-sector="wafer">
-          <div class="chain-icon wafer"></div>
-          <div class="chain-name">硅片制造</div>
-          <div class="chain-count" id="chain-wafer-count">0家</div>
-          <div class="chain-investment" id="chain-wafer-invest">0亿</div>
-        </div>
-        <div class="chain-arrow">→</div>
-        <div class="chain-item" data-sector="material">
-          <div class="chain-icon material"></div>
-          <div class="chain-name">特种材料</div>
-          <div class="chain-count" id="chain-material-count">0家</div>
-          <div class="chain-investment" id="chain-material-invest">0亿</div>
-        </div>
-        <div class="chain-arrow">→</div>
-        <div class="chain-item" data-sector="design">
-          <div class="chain-icon design"></div>
-          <div class="chain-name">芯片设计</div>
-          <div class="chain-count" id="chain-design-count">0家</div>
-          <div class="chain-investment" id="chain-design-invest">0亿</div>
-        </div>
-        <div class="chain-arrow">→</div>
-        <div class="chain-item" data-sector="packaging">
-          <div class="chain-icon packaging"></div>
-          <div class="chain-name">封装测试</div>
-          <div class="chain-count" id="chain-packaging-count">0家</div>
-          <div class="chain-investment" id="chain-packaging-invest">0亿</div>
-        </div>
-        <div class="chain-arrow">→</div>
-        <div class="chain-item" data-sector="equipment">
-          <div class="chain-icon equipment"></div>
-          <div class="chain-name">智能装备</div>
-          <div class="chain-count" id="chain-equipment-count">0家</div>
-          <div class="chain-investment" id="chain-equipment-invest">0亿</div>
-        </div>
-        <div class="chain-clear">
-          <button id="clear-chain-select">取消选中</button>
-        </div>
-      </div>
-
-      <div class="main-content">
-        <aside class="filter-panel">
-          <div class="panel-title">筛选条件</div>
-
-          <div class="filter-section">
-            <div class="filter-label">产业链环节</div>
-            <div class="filter-options" id="sector-filter">
-              <label class="checkbox-item">
-                <input type="checkbox" value="wafer" checked />
-                <span class="color-dot wafer"></span>
-                <span>硅片制造</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="material" checked />
-                <span class="color-dot material"></span>
-                <span>特种材料</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="design" checked />
-                <span class="color-dot design"></span>
-                <span>芯片设计</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="packaging" checked />
-                <span class="color-dot packaging"></span>
-                <span>封装测试</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="equipment" checked />
-                <span class="color-dot equipment"></span>
-                <span>智能装备</span>
-              </label>
+        <header class="top-header">
+            <div class="header-title">
+                <h1>丽水经开区半导体产业链分布图</h1>
+                <span class="subtitle">四十四个项目 · 七百亿投资 · 全链布局</span>
             </div>
-          </div>
-
-          <div class="filter-section">
-            <div class="filter-label">投产状态</div>
-            <div class="filter-options" id="status-filter">
-              <label class="checkbox-item">
-                <input type="checkbox" value="operational" checked />
-                <span class="status-dot operational"></span>
-                <span>已投产</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="construction" checked />
-                <span class="status-dot construction"></span>
-                <span>建设中</span>
-              </label>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-value" id="total-enterprises">0</div>
+                    <div class="stat-label">企业总数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="operational-count">0</div>
+                    <div class="stat-label">已投产</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="total-investment">0</div>
+                    <div class="stat-label">总投资额(亿元)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="total-output">0</div>
+                    <div class="stat-label">达产产值(亿元)</div>
+                </div>
             </div>
-          </div>
+        </header>
 
-          <div class="filter-section">
-            <div class="filter-label">投资额区间(亿元)</div>
-            <div class="filter-options" id="investment-filter">
-              <label class="checkbox-item">
-                <input type="checkbox" value="0-10" checked />
-                <span>0 - 10</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="10-30" checked />
-                <span>10 - 30</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="30-50" checked />
-                <span>30 - 50</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="50-100" checked />
-                <span>50 - 100</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" value="100+" checked />
-                <span>100以上</span>
-              </label>
+        <div class="view-toggle-bar">
+            <div class="view-toggle-group">
+                <button class="view-toggle-btn active" data-view="current">现状视图</button>
+                <button class="view-toggle-btn" data-view="timeline">时间演进</button>
+                <button class="view-toggle-btn" data-view="network">协作网络</button>
+                <button class="view-toggle-btn" data-view="combined">综合视图</button>
             </div>
-          </div>
-
-          <div class="filter-section">
-            <button id="reset-filters" class="btn-reset">重置筛选</button>
-          </div>
-
-          <div class="filter-section legend-section">
-            <div class="filter-label">图例说明</div>
-            <div class="legend-content">
-              <div class="legend-row">
-                <span>图标大小：映射投资额</span>
-              </div>
-              <div class="legend-size-row">
-                <div class="size-demo small"></div>
-                <span>小额</span>
-                <div class="size-demo medium"></div>
-                <span>中额</span>
-                <div class="size-demo large"></div>
-                <span>大额</span>
-              </div>
-              <div class="legend-row">
-                <span class="status-dot operational"></span>
-                <span>已投产</span>
-                <span class="status-dot construction"></span>
-                <span>建设中</span>
-              </div>
+            <div class="toggle-bar-right">
+                <label class="network-toggle">
+                    <input type="checkbox" id="show-relations" checked>
+                    <span>显示产业链连线</span>
+                </label>
             </div>
-          </div>
+        </div>
 
-          <div class="filter-section">
-            <div class="filter-label">工具</div>
-            <div class="filter-options">
-              <button id="enable-draw" class="btn-draw">开启框选分析</button>
-              <button id="disable-draw" class="btn-draw" style="display: none">
-                关闭框选
-              </button>
+        <div class="timeline-bar" id="timeline-bar" style="display:none;">
+            <div class="timeline-controls">
+                <button class="timeline-btn" id="play-timeline" title="播放">▶</button>
+                <button class="timeline-btn" id="pause-timeline" title="暂停" style="display:none;">⏸</button>
+                <button class="timeline-btn" id="reset-timeline" title="重置">⏮</button>
+                <div class="timeline-speed">
+                    <span>速度</span>
+                    <select id="timeline-speed">
+                        <option value="2000">0.5x</option>
+                        <option value="1000" selected>1x</option>
+                        <option value="500">2x</option>
+                        <option value="250">4x</option>
+                    </select>
+                </div>
             </div>
-          </div>
-        </aside>
+            <div class="timeline-slider-container">
+                <div class="timeline-year-display">
+                    <span id="timeline-current-year">2026</span>
+                    <span class="timeline-year-suffix">年</span>
+                    <span class="timeline-year-sub" id="timeline-year-sub">截至当前</span>
+                </div>
+                <input type="range" id="timeline-slider" min="2018" max="2026" value="2026" step="1">
+                <div class="timeline-ticks" id="timeline-ticks"></div>
+            </div>
+            <div class="timeline-stats">
+                <div class="timeline-stat">
+                    <span class="timeline-stat-label">累计企业</span>
+                    <span class="timeline-stat-value" id="timeline-enterprise-count">0</span>
+                </div>
+                <div class="timeline-stat">
+                    <span class="timeline-stat-label">累计投资</span>
+                    <span class="timeline-stat-value" id="timeline-investment-count">0</span>
+                    <span class="timeline-stat-unit">亿</span>
+                </div>
+                <div class="timeline-stat">
+                    <span class="timeline-stat-label">新增企业</span>
+                    <span class="timeline-stat-value" id="timeline-new-count">0</span>
+                </div>
+            </div>
+        </div>
 
-        <main class="map-container">
-          <div id="map"></div>
-          <div class="map-controls">
-            <button id="zoom-in" class="map-btn">+</button>
-            <button id="zoom-out" class="map-btn">−</button>
-            <button id="fit-bounds" class="map-btn" title="显示全部">⛶</button>
-          </div>
-        </main>
+        <div class="industry-chain-bar">
+            <div class="chain-item" data-sector="wafer">
+                <div class="chain-icon wafer"></div>
+                <div class="chain-name">硅片制造</div>
+                <div class="chain-count" id="chain-wafer-count">0家</div>
+                <div class="chain-investment" id="chain-wafer-invest">0亿</div>
+            </div>
+            <div class="chain-arrow">→</div>
+            <div class="chain-item" data-sector="material">
+                <div class="chain-icon material"></div>
+                <div class="chain-name">特种材料</div>
+                <div class="chain-count" id="chain-material-count">0家</div>
+                <div class="chain-investment" id="chain-material-invest">0亿</div>
+            </div>
+            <div class="chain-arrow">→</div>
+            <div class="chain-item" data-sector="design">
+                <div class="chain-icon design"></div>
+                <div class="chain-name">芯片设计</div>
+                <div class="chain-count" id="chain-design-count">0家</div>
+                <div class="chain-investment" id="chain-design-invest">0亿</div>
+            </div>
+            <div class="chain-arrow">→</div>
+            <div class="chain-item" data-sector="packaging">
+                <div class="chain-icon packaging"></div>
+                <div class="chain-name">封装测试</div>
+                <div class="chain-count" id="chain-packaging-count">0家</div>
+                <div class="chain-investment" id="chain-packaging-invest">0亿</div>
+            </div>
+            <div class="chain-arrow">→</div>
+            <div class="chain-item" data-sector="equipment">
+                <div class="chain-icon equipment"></div>
+                <div class="chain-name">智能装备</div>
+                <div class="chain-count" id="chain-equipment-count">0家</div>
+                <div class="chain-investment" id="chain-equipment-invest">0亿</div>
+            </div>
+            <div class="chain-clear">
+                <button id="clear-chain-select">取消选中</button>
+            </div>
+        </div>
 
-        <aside class="detail-panel" id="detail-panel" style="display: none">
-          <div class="panel-title">
-            <span>企业详情</span>
-            <button class="close-btn" id="close-detail">×</button>
-          </div>
-          <div class="detail-content" id="detail-content"></div>
-        </aside>
+        <div class="main-content">
+            <aside class="filter-panel">
+                <div class="panel-title">筛选条件</div>
+                
+                <div class="filter-section">
+                    <div class="filter-label">产业链环节</div>
+                    <div class="filter-options" id="sector-filter">
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="wafer" checked>
+                            <span class="color-dot wafer"></span>
+                            <span>硅片制造</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="material" checked>
+                            <span class="color-dot material"></span>
+                            <span>特种材料</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="design" checked>
+                            <span class="color-dot design"></span>
+                            <span>芯片设计</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="packaging" checked>
+                            <span class="color-dot packaging"></span>
+                            <span>封装测试</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="equipment" checked>
+                            <span class="color-dot equipment"></span>
+                            <span>智能装备</span>
+                        </label>
+                    </div>
+                </div>
 
-        <aside
-          class="selection-summary"
-          id="selection-summary"
-          style="display: none"
-        >
-          <div class="panel-title">
-            <span>框选区域分析</span>
-            <button class="close-btn" id="close-selection">×</button>
-          </div>
-          <div class="summary-content" id="summary-content"></div>
-        </aside>
-      </div>
+                <div class="filter-section">
+                    <div class="filter-label">投产状态</div>
+                    <div class="filter-options" id="status-filter">
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="operational" checked>
+                            <span class="status-dot operational"></span>
+                            <span>已投产</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="construction" checked>
+                            <span class="status-dot construction"></span>
+                            <span>建设中</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <div class="filter-label">投资额区间(亿元)</div>
+                    <div class="filter-options" id="investment-filter">
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="0-10" checked>
+                            <span>0 - 10</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="10-30" checked>
+                            <span>10 - 30</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="30-50" checked>
+                            <span>30 - 50</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="50-100" checked>
+                            <span>50 - 100</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" value="100+" checked>
+                            <span>100以上</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <button id="reset-filters" class="btn-reset">重置筛选</button>
+                </div>
+
+                <div class="filter-section legend-section">
+                    <div class="filter-label">图例说明</div>
+                    <div class="legend-content">
+                        <div class="legend-row">
+                            <span>图标大小：映射投资额</span>
+                        </div>
+                        <div class="legend-size-row">
+                            <div class="size-demo small"></div>
+                            <span>小额</span>
+                            <div class="size-demo medium"></div>
+                            <span>中额</span>
+                            <div class="size-demo large"></div>
+                            <span>大额</span>
+                        </div>
+                        <div class="legend-row">
+                            <span class="status-dot operational"></span>
+                            <span>已投产</span>
+                            <span class="status-dot construction"></span>
+                            <span>建设中</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <div class="filter-label">工具</div>
+                    <div class="filter-options">
+                        <button id="enable-draw" class="btn-draw">开启框选分析</button>
+                        <button id="disable-draw" class="btn-draw" style="display:none;">关闭框选</button>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="map-container">
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button id="zoom-in" class="map-btn">+</button>
+                    <button id="zoom-out" class="map-btn">−</button>
+                    <button id="fit-bounds" class="map-btn" title="显示全部">⛶</button>
+                </div>
+            </main>
+
+            <aside class="detail-panel" id="detail-panel" style="display:none;">
+                <div class="panel-title">
+                    <span>企业详情</span>
+                    <button class="close-btn" id="close-detail">×</button>
+                </div>
+                <div class="detail-content" id="detail-content"></div>
+            </aside>
+
+            <aside class="selection-summary" id="selection-summary" style="display:none;">
+                <div class="panel-title">
+                    <span>框选区域分析</span>
+                    <button class="close-btn" id="close-selection">×</button>
+                </div>
+                <div class="summary-content" id="summary-content"></div>
+            </aside>
+        </div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -315,5 +277,5 @@
     <script src="js/map.js"></script>
     <script src="js/filter.js"></script>
     <script src="js/main.js"></script>
-  </body>
+</body>
 </html>
