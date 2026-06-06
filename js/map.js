@@ -292,6 +292,11 @@ class EnterpriseMap {
                 if (!this.map.hasLayer(marker)) {
                     marker.addTo(this.map);
                 }
+                const icon = marker.getElement();
+                if (icon) {
+                    icon.classList.remove('marker-selected', 'marker-upstream', 'marker-downstream', 'marker-dim', 'marker-highlight');
+                    icon.style.opacity = '';
+                }
             } else {
                 if (this.map.hasLayer(marker)) {
                     this.map.removeLayer(marker);
