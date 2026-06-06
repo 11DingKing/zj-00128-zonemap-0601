@@ -1,4 +1,9 @@
-class EnterpriseMap {
+import L from 'leaflet';
+import 'leaflet-draw';
+import { SECTOR_CONFIG, STATUS_CONFIG } from '../data/enterprises.js';
+import { getUpstreamEnterpriseIds, getDownstreamEnterpriseIds } from '../utils/helpers.js';
+
+export class EnterpriseMap {
   constructor(containerId) {
     this.map = null;
     this.markers = [];
@@ -13,7 +18,7 @@ class EnterpriseMap {
     this.showRelations = true;
     this.currentRelations = [];
     this.svgLayer = null;
-    this.sizeMetric = "investment";
+    this.sizeMetric = 'investment';
   }
 
   init() {
@@ -24,14 +29,10 @@ class EnterpriseMap {
       maxZoom: 18,
     }).setView([28.45, 119.935], 14);
 
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-      {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      },
-    ).addTo(this.map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(this.map);
 
     this.drawnItems = new L.FeatureGroup();
     this.map.addLayer(this.drawnItems);
@@ -47,8 +48,8 @@ class EnterpriseMap {
         circlemarker: false,
         rectangle: {
           shapeOptions: {
-            color: "#60a5fa",
-            fillColor: "#60a5fa",
+            color: '#60a5fa',
+            fillColor: '#60a5fa',
             fillOpacity: 0.1,
             weight: 2,
           },
@@ -73,7 +74,7 @@ class EnterpriseMap {
       }
     });
 
-    this.map.on("zoomend moveend", () => {
+    this.map.on('zoomend moveend', () => {
       this._updateRelationLines();
     });
 
@@ -81,36 +82,34 @@ class EnterpriseMap {
   }
 
   _initSvgOverlay() {
-    const overlayPane = this.map.getPane("overlayPane");
-    this.svgLayer = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "svg",
-    );
-    this.svgLayer.setAttribute("class", "relation-svg-layer");
-    this.svgLayer.style.pointerEvents = "none";
-    this.svgLayer.style.zIndex = "400";
-    this.svgLayer.style.position = "absolute";
-    this.svgLayer.style.top = "0";
-    this.svgLayer.style.left = "0";
-    this.svgLayer.style.overflow = "visible";
+    const overlayPane = this.map.getPane('overlayPane');
+    this.svgLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    this.svgLayer.setAttribute('class', 'relation-svg-layer');
+    this.svgLayer.style.pointerEvents = 'none';
+    this.svgLayer.style.zIndex = '400';
+    this.svgLayer.style.position = 'absolute';
+    this.svgLayer.style.top = '0';
+    this.svgLayer.style.left = '0';
+    this.svgLayer.style.overflow = 'visible';
     overlayPane.appendChild(this.svgLayer);
 
     this._updateSvgSize();
-    this.map.on("resize", () => this._updateSvgSize());
+    this.map.on('resize', () => this._updateSvgSize());
   }
 
   _updateSvgSize() {
-    if (!this.svgLayer) return;
+    if (!this.svgLayer) {
+      return;
+    }
     const size = this.map.getSize();
-    this.svgLayer.setAttribute("width", size.x);
-    this.svgLayer.setAttribute("height", size.y);
-    this.svgLayer.style.width = size.x + "px";
-    this.svgLayer.style.height = size.y + "px";
+    this.svgLayer.setAttribute('width', size.x);
+    this.svgLayer.setAttribute('height', size.y);
+    this.svgLayer.style.width = size.x + 'px';
+    this.svgLayer.style.height = size.y + 'px';
   }
 
   createMarkerIcon(enterprise) {
-    const metricValue =
-      this.sizeMetric === "output" ? enterprise.output : enterprise.investment;
+    const metricValue = this.sizeMetric === 'output' ? enterprise.output : enterprise.investment;
     const size = this.getMarkerSize(metricValue);
     const color = SECTOR_CONFIG[enterprise.sector].color;
     const innerColor = STATUS_CONFIG[enterprise.status].color;
@@ -130,22 +129,32 @@ class EnterpriseMap {
 
     return L.divIcon({
       html: svg,
-      className: "enterprise-marker",
+      className: 'enterprise-marker',
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
     });
   }
 
   getMarkerSize(value) {
-    if (value >= 100) return 36;
-    if (value >= 50) return 30;
-    if (value >= 30) return 26;
-    if (value >= 10) return 22;
+    if (value >= 100) {
+      return 36;
+    }
+    if (value >= 50) {
+      return 30;
+    }
+    if (value >= 30) {
+      return 26;
+    }
+    if (value >= 10) {
+      return 22;
+    }
     return 18;
   }
 
   setSizeMetric(metric) {
-    if (metric !== "investment" && metric !== "output") return;
+    if (metric !== 'investment' && metric !== 'output') {
+      return;
+    }
     this.sizeMetric = metric;
     this.refreshAllMarkerIcons();
   }
@@ -171,7 +180,7 @@ class EnterpriseMap {
       const popupContent = this.createPopupContent(enterprise);
       marker.bindPopup(popupContent);
 
-      marker.on("click", () => {
+      marker.on('click', () => {
         this._handleMarkerClick(enterprise);
       });
 
@@ -182,7 +191,7 @@ class EnterpriseMap {
         setTimeout(() => {
           const el = marker.getElement();
           if (el) {
-            el.classList.add("animate-appear");
+            el.classList.add('animate-appear');
           }
         }, 50);
       }
@@ -235,7 +244,9 @@ class EnterpriseMap {
     this.clearRelationLines();
     this.currentRelations = relations;
 
-    if (!this.showRelations || relations.length === 0) return;
+    if (!this.showRelations || relations.length === 0) {
+      return;
+    }
 
     const enterpriseMap = {};
     enterprises.forEach((e) => {
@@ -243,12 +254,16 @@ class EnterpriseMap {
     });
 
     const svg = this.svgLayer;
-    if (!svg) return;
+    if (!svg) {
+      return;
+    }
 
     relations.forEach((rel) => {
       const fromEnt = enterpriseMap[rel.from];
       const toEnt = enterpriseMap[rel.to];
-      if (!fromEnt || !toEnt) return;
+      if (!fromEnt || !toEnt) {
+        return;
+      }
 
       const lineData = {
         relation: rel,
@@ -264,28 +279,26 @@ class EnterpriseMap {
 
   _updateRelationLines() {
     const svg = this.svgLayer;
-    if (!svg || this.relationLines.length === 0) return;
+    if (!svg || this.relationLines.length === 0) {
+      return;
+    }
 
-    svg.innerHTML = "";
+    svg.innerHTML = '';
 
     this._updateSvgSize();
 
     this.relationLines.forEach((lineData) => {
-      const { fromEnterprise, toEnterprise, relation } = lineData;
+      const { fromEnterprise, toEnterprise } = lineData;
 
-      const fromPoint = this.map.latLngToContainerPoint([
-        fromEnterprise.lat,
-        fromEnterprise.lng,
-      ]);
-      const toPoint = this.map.latLngToContainerPoint([
-        toEnterprise.lat,
-        toEnterprise.lng,
-      ]);
+      const fromPoint = this.map.latLngToContainerPoint([fromEnterprise.lat, fromEnterprise.lng]);
+      const toPoint = this.map.latLngToContainerPoint([toEnterprise.lat, toEnterprise.lng]);
 
       const dx = toPoint.x - fromPoint.x;
       const dy = toPoint.y - fromPoint.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < 1) return;
+      if (dist < 1) {
+        return;
+      }
 
       const midX = (fromPoint.x + toPoint.x) / 2;
       const midY = (fromPoint.y + toPoint.y) / 2;
@@ -295,20 +308,17 @@ class EnterpriseMap {
 
       const fromSectorColor = SECTOR_CONFIG[fromEnterprise.sector].color;
 
-      const path = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "path",
-      );
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       const d = `M ${fromPoint.x} ${fromPoint.y} Q ${midX + perpX} ${midY + perpY} ${toPoint.x} ${toPoint.y}`;
-      path.setAttribute("d", d);
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", fromSectorColor);
-      path.setAttribute("stroke-width", "2");
-      path.setAttribute("stroke-opacity", "0.6");
-      path.setAttribute("class", "chain-relation-line");
-      path.setAttribute("data-from", fromEnterprise.id);
-      path.setAttribute("data-to", toEnterprise.id);
-      path.style.pointerEvents = "none";
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', fromSectorColor);
+      path.setAttribute('stroke-width', '2');
+      path.setAttribute('stroke-opacity', '0.6');
+      path.setAttribute('class', 'chain-relation-line');
+      path.setAttribute('data-from', fromEnterprise.id);
+      path.setAttribute('data-to', toEnterprise.id);
+      path.style.pointerEvents = 'none';
 
       svg.appendChild(path);
       lineData.pathElement = path;
@@ -327,13 +337,13 @@ class EnterpriseMap {
         const icon = marker.getElement();
         if (icon) {
           icon.classList.remove(
-            "marker-selected",
-            "marker-upstream",
-            "marker-downstream",
-            "marker-dim",
-            "marker-highlight",
+            'marker-selected',
+            'marker-upstream',
+            'marker-downstream',
+            'marker-dim',
+            'marker-highlight',
           );
-          icon.style.opacity = "";
+          icon.style.opacity = '';
         }
       } else {
         if (this.map.hasLayer(marker)) {
@@ -348,53 +358,51 @@ class EnterpriseMap {
   highlightEnterpriseRelations(enterpriseId) {
     this.selectedEnterpriseId = enterpriseId;
 
-    const upstreamIds = getUpstreamEnterpriseIds(
-      enterpriseId,
-      this.currentRelations,
-    );
-    const downstreamIds = getDownstreamEnterpriseIds(
-      enterpriseId,
-      this.currentRelations,
-    );
+    const upstreamIds = getUpstreamEnterpriseIds(enterpriseId, this.currentRelations);
+    const downstreamIds = getDownstreamEnterpriseIds(enterpriseId, this.currentRelations);
     const relatedIds = new Set([...upstreamIds, ...downstreamIds]);
 
     this.markers.forEach((marker) => {
       const el = marker.getElement();
-      if (!el) return;
+      if (!el) {
+        return;
+      }
 
       el.classList.remove(
-        "marker-selected",
-        "marker-upstream",
-        "marker-downstream",
-        "marker-dim",
-        "marker-highlight",
+        'marker-selected',
+        'marker-upstream',
+        'marker-downstream',
+        'marker-dim',
+        'marker-highlight',
       );
 
       const id = marker.enterpriseData.id;
       if (id === enterpriseId) {
-        el.classList.add("marker-selected");
+        el.classList.add('marker-selected');
       } else if (upstreamIds.has(id)) {
-        el.classList.add("marker-upstream");
+        el.classList.add('marker-upstream');
       } else if (downstreamIds.has(id)) {
-        el.classList.add("marker-downstream");
+        el.classList.add('marker-downstream');
       } else if (relatedIds.size > 0) {
-        el.classList.add("marker-dim");
+        el.classList.add('marker-dim');
       }
     });
 
     this.relationLines.forEach((lineData) => {
       const path = lineData.pathElement;
-      if (!path) return;
+      if (!path) {
+        return;
+      }
 
-      path.classList.remove("highlighted", "dimmed");
+      path.classList.remove('highlighted', 'dimmed');
 
       const fromId = lineData.fromEnterprise.id;
       const toId = lineData.toEnterprise.id;
 
       if (fromId === enterpriseId || toId === enterpriseId) {
-        path.classList.add("highlighted");
+        path.classList.add('highlighted');
       } else if (relatedIds.size > 0) {
-        path.classList.add("dimmed");
+        path.classList.add('dimmed');
       }
     });
   }
@@ -404,20 +412,24 @@ class EnterpriseMap {
 
     this.markers.forEach((marker) => {
       const el = marker.getElement();
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       el.classList.remove(
-        "marker-selected",
-        "marker-upstream",
-        "marker-downstream",
-        "marker-dim",
-        "marker-highlight",
+        'marker-selected',
+        'marker-upstream',
+        'marker-downstream',
+        'marker-dim',
+        'marker-highlight',
       );
     });
 
     this.relationLines.forEach((lineData) => {
       const path = lineData.pathElement;
-      if (!path) return;
-      path.classList.remove("highlighted", "dimmed");
+      if (!path) {
+        return;
+      }
+      path.classList.remove('highlighted', 'dimmed');
     });
   }
 
@@ -429,13 +441,13 @@ class EnterpriseMap {
       const icon = marker.getElement();
       if (icon) {
         if (sector === null || marker.enterpriseData.sector === sector) {
-          icon.classList.add("marker-highlight");
-          icon.style.opacity = "1";
-          icon.classList.remove("marker-dim");
+          icon.classList.add('marker-highlight');
+          icon.style.opacity = '1';
+          icon.classList.remove('marker-dim');
         } else {
-          icon.classList.remove("marker-highlight");
-          icon.classList.add("marker-dim");
-          icon.style.opacity = "0.3";
+          icon.classList.remove('marker-highlight');
+          icon.classList.add('marker-dim');
+          icon.style.opacity = '0.3';
         }
       }
     });
@@ -443,16 +455,15 @@ class EnterpriseMap {
     if (sector) {
       this.relationLines.forEach((lineData) => {
         const path = lineData.pathElement;
-        if (!path) return;
-        if (
-          lineData.fromEnterprise.sector === sector ||
-          lineData.toEnterprise.sector === sector
-        ) {
-          path.classList.add("highlighted");
-          path.classList.remove("dimmed");
+        if (!path) {
+          return;
+        }
+        if (lineData.fromEnterprise.sector === sector || lineData.toEnterprise.sector === sector) {
+          path.classList.add('highlighted');
+          path.classList.remove('dimmed');
         } else {
-          path.classList.add("dimmed");
-          path.classList.remove("highlighted");
+          path.classList.add('dimmed');
+          path.classList.remove('highlighted');
         }
       });
 
@@ -461,23 +472,23 @@ class EnterpriseMap {
         .map((m) => m.enterpriseData);
 
       if (sectorEnterprises.length > 0) {
-        const bounds = L.latLngBounds(
-          sectorEnterprises.map((e) => [e.lat, e.lng]),
-        );
+        const bounds = L.latLngBounds(sectorEnterprises.map((e) => [e.lat, e.lng]));
         this.map.fitBounds(bounds, { padding: [50, 50] });
       }
     } else {
       this.markers.forEach((marker) => {
         const icon = marker.getElement();
         if (icon) {
-          icon.classList.remove("marker-highlight", "marker-dim");
-          icon.style.opacity = "1";
+          icon.classList.remove('marker-highlight', 'marker-dim');
+          icon.style.opacity = '1';
         }
       });
       this.relationLines.forEach((lineData) => {
         const path = lineData.pathElement;
-        if (!path) return;
-        path.classList.remove("highlighted", "dimmed");
+        if (!path) {
+          return;
+        }
+        path.classList.remove('highlighted', 'dimmed');
       });
     }
   }
@@ -507,7 +518,9 @@ class EnterpriseMap {
   getEnterprisesInBounds(bounds) {
     return this.markers
       .filter((marker) => {
-        if (!this.map.hasLayer(marker)) return false;
+        if (!this.map.hasLayer(marker)) {
+          return false;
+        }
         const latLng = marker.getLatLng();
         return bounds.contains(latLng);
       })
@@ -533,9 +546,7 @@ class EnterpriseMap {
   showEnterpriseDetail(enterprise) {
     this.map.panTo([enterprise.lat, enterprise.lng]);
 
-    const marker = this.markers.find(
-      (m) => m.enterpriseData.id === enterprise.id,
-    );
+    const marker = this.markers.find((m) => m.enterpriseData.id === enterprise.id);
     if (marker) {
       marker.openPopup();
     }

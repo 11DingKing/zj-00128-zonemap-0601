@@ -5,9 +5,7 @@
 }
 
 body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
-    sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   background: #0f172a;
   color: #e2e8f0;
   overflow: hidden;
@@ -1068,7 +1066,7 @@ body {
 }
 
 .chain-gap-tag::before {
-  content: "!";
+  content: '!';
   font-weight: bold;
 }
 
@@ -1086,7 +1084,7 @@ body {
 }
 
 .chain-linked-tag::before {
-  content: "✓";
+  content: '✓';
   font-weight: bold;
 }
 

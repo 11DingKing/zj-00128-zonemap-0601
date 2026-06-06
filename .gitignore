@@ -19,3 +19,15 @@ __pycache__/
 .mypy_cache/
 vendor/
 .phpunit.result.cache
+
+# Editor directories and files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Vite
+.vite/

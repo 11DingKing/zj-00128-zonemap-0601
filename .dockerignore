@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.gitignore
+.github
+npm-debug.log
+Dockerfile
+.dockerignore
+README.md
+.vscode
+.idea
+*.log
