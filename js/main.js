@@ -5,6 +5,7 @@ let filteredEnterprises = [];
 let selectedChainSector = null;
 let drawEnabled = false;
 let currentSelectionBounds = null;
+let _detailRequestId = 0;
 
 let currentView = "current";
 let timelinePlaying = false;
@@ -158,6 +159,16 @@ function bindUIEvents() {
       playTimeline();
     }
   });
+
+  document.querySelectorAll(".size-map-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const metric = btn.dataset.map;
+      document.querySelectorAll(".size-map-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.map === metric);
+      });
+      enterpriseMap.setSizeMetric(metric);
+    });
+  });
 }
 
 function switchView(view) {
@@ -252,7 +263,11 @@ function setTimelineYear(year) {
   updateTimelineStats(currentTimelineYear);
 
   const previousYear = filterManager.getMaxYear();
-  filterManager.setMaxYear(currentTimelineYear);
+  filterManager.setMaxYear(currentTimelineYear, false);
+
+  filteredEnterprises = filterManager.filter(allEnterprises);
+  updateStatistics(filteredEnterprises);
+  updateChainBar(filteredEnterprises);
 
   const yearEnterprises = filterEnterprisesByYear(
     allEnterprises,
@@ -262,23 +277,34 @@ function setTimelineYear(year) {
     ? filterEnterprisesByYear(allEnterprises, previousYear)
     : null;
 
+  let shouldAnimate = false;
+  let newIds = new Set();
+
   if (prevYearEnterprises) {
-    const newIds = new Set();
     yearEnterprises.forEach((e) => {
       if (!prevYearEnterprises.find((p) => p.id === e.id)) {
         newIds.add(e.id);
       }
     });
-    if (newIds.size > 0) {
-      const filtered = filterManager.filter(allEnterprises);
-      enterpriseMap.renderMarkers(filtered, {
-        animate: true,
-        newEnterpriseIds: newIds,
-      });
-      if (enterpriseMap.showRelations) {
-        renderRelationsForEnterprises(filtered);
-      }
-    }
+    shouldAnimate = newIds.size > 0;
+  }
+
+  enterpriseMap.renderMarkers(filteredEnterprises, {
+    animate: shouldAnimate,
+    newEnterpriseIds: newIds,
+  });
+
+  enterpriseMap.updateMarkersVisibility(filteredEnterprises);
+
+  if (enterpriseMap.showRelations) {
+    renderRelationsForEnterprises(filteredEnterprises);
+  }
+
+  if (currentSelectionBounds) {
+    const selectedEnterprises = enterpriseMap.getEnterprisesInBounds(
+      currentSelectionBounds,
+    );
+    showSelectionSummary(selectedEnterprises);
   }
 }
 
@@ -388,35 +414,47 @@ function animateNumber(elementId, targetValue, decimals) {
   if (!element) return;
 
   if (_animationFrameMap[elementId]) {
-    cancelAnimationFrame(_animationFrameMap[elementId]);
+    clearTimeout(_animationFrameMap[elementId]);
     _animationFrameMap[elementId] = null;
   }
 
-  const startValue = parseFloat(element.textContent.replace(/,/g, "")) || 0;
-  const duration = 800;
-  const startTime = performance.now();
+  const rawText = element.textContent.replace(/,/g, "");
+  const startValue = parseFloat(rawText);
+  const safeStartValue = isNaN(startValue) ? targetValue : startValue;
 
-  function update(currentTime) {
-    const elapsed = currentTime - startTime;
+  if (Math.abs(safeStartValue - targetValue) < 0.01) {
+    element.textContent = targetValue
+      .toFixed(decimals)
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return;
+  }
+
+  const duration = 800;
+  const startTime = Date.now();
+
+  function update() {
+    const elapsed = Date.now() - startTime;
     const progress = Math.min(elapsed / duration, 1);
     const easeProgress = 1 - Math.pow(1 - progress, 3);
-    const currentValue = startValue + (targetValue - startValue) * easeProgress;
+    const currentValue =
+      safeStartValue + (targetValue - safeStartValue) * easeProgress;
 
     element.textContent = currentValue
       .toFixed(decimals)
       .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
     if (progress < 1) {
-      _animationFrameMap[elementId] = requestAnimationFrame(update);
+      _animationFrameMap[elementId] = setTimeout(update, 16);
     } else {
       _animationFrameMap[elementId] = null;
     }
   }
 
-  _animationFrameMap[elementId] = requestAnimationFrame(update);
+  update();
 }
 
 function showDetailPanel(enterprise) {
+  const requestId = ++_detailRequestId;
   const panel = document.getElementById("detail-panel");
   const content = document.getElementById("detail-content");
   const sectorName = SECTOR_CONFIG[enterprise.sector].name;
@@ -549,6 +587,8 @@ function showDetailPanel(enterprise) {
       "</div>" +
       "</div>";
   }
+
+  if (requestId !== _detailRequestId) return;
 
   content.innerHTML =
     '<div class="detail-name">' +

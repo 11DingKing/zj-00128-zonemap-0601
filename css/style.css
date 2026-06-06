@@ -557,6 +557,37 @@ body {
   margin-bottom: 10px;
 }
 
+.size-mapping-toggle {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  background: #0f172a;
+  padding: 3px;
+  border-radius: 6px;
+}
+
+.size-map-btn {
+  flex: 1;
+  background: transparent;
+  color: #94a3b8;
+  border: none;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.size-map-btn:hover {
+  color: #e2e8f0;
+}
+
+.size-map-btn.active {
+  background: #3b82f6;
+  color: white;
+}
+
 .legend-size-row {
   display: flex;
   align-items: center;
